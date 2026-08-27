@@ -1,6 +1,6 @@
 {
   "name": "deckboard-codex-monitor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Display Codex usage limits and task status on Deckboard",
   "main": "index.js",
   "scripts": {
