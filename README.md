@@ -1,76 +1,93 @@
-# Codex Monitor for Deckboard
+# deckboard-codex-monitor
 
-Codexの利用上限とセッション状態をDeckboardへ表示するWindows向け拡張機能
+Codexの利用上限、コンテキスト残量、タスク状態をDeckboardへ表示するWindows向け拡張機能
 
-APIキー不要で、Codexがローカルへ保存したセッション情報を読み取り専用で利用
-
-## 前提環境
-
-- Windows 10またはWindows 11
-- Deckboard Desktop 3.xのインストールと起動
-- Codex DesktopまたはCodex CLIへのサインイン
-- Codexで1回以上ローカルセッションを開始し、`%USERPROFILE%\.codex\sessions`が存在する状態
-- iOS表示の場合、Deckboard iOSアプリとDeckboard Desktopの接続
-
-Codex APIキー、OpenAI APIキー、追加のWebサービス登録は不要
+Codexがローカルへ保存したセッション情報を読み取り専用で利用するため、Codex APIキー、OpenAI APIキー、追加のWebサービス登録は不要
 
 ## 主な機能
 
-- 短期・長期ウィンドウの残量、使用率、リセット日時の表示
+- 短期・長期ウィンドウの残量、使用率、リセットまでの日時と時間の表示
 - 現在モデルとコンテキスト残量の表示
-- 実行中・待機中の状態とターン所要時間の表示
+- 実行中・待機中の状態、ターン所要時間、プロジェクト名の表示
 - 契約プランと追加クレジット残高の表示
-- 複数セッションから最終活動時刻が新しいユーザーセッションの自動選択
+- 最終活動時刻が新しいユーザーセッションの自動選択
+- PC版とiOS版へ同じ最新ラベルを配信するDeckboard 3.2互換処理
 - ボタン押下による即時更新
 
-## 表示カード
+## 想定環境
 
-| カード | 1行目 | 2行目 |
-| --- | --- | --- |
-| Limit Window | ウィンドウ長と残量 | 使用率とリセット日時 |
-| Context Remaining | コンテキスト残量 | モデルとトークン数 |
-| Task Status | RunningまたはReadyと所要時間 | モデルとプロジェクト名 |
-| Plan and Credits | プラン名と残高 | クレジット状態 |
+| 項目 | 対応・想定環境 |
+|---|---|
+| OS | Windows 10またはWindows 11 |
+| Deckboard | Deckboard Desktop 3.x |
+| Codex | サインイン済みのCodex DesktopまたはCodex CLI |
+| モバイル表示 | Deckboard Desktopへ接続したDeckboard iOSアプリ |
 
-PC版とiOS版で同じ2行構成となるよう、値は整数中心、説明は20文字以内のASCII区切りによる表示
+## Codexの準備
 
-## 設定
+1. Codex DesktopまたはCodex CLIへサインイン
+2. Codexで1回以上ローカルタスクを開始
+3. `%USERPROFILE%\.codex\sessions`が作成されていることを確認
 
-- `Codex data directory`: 通常は空欄。別の`CODEX_HOME`を利用する場合のみ絶対パスを指定
-- `Polling interval`: 15〜3600秒の更新間隔。既定値60秒
+別の`CODEX_HOME`を利用している場合、Deckboardの拡張機能設定で対象ディレクトリを指定
 
 ## インストール
 
-1. Releasesから`deckboard-codex-monitor.asar`をダウンロード
-2. `%USERPROFILE%\deckboard\extensions\`へファイルを配置
+1. [Releases](https://github.com/glape0272/deckboard-codex-monitor/releases)から`deckboard-codex-monitor.asar`をダウンロード
+2. 次のフォルダーへ配置
+
+   ```text
+   %USERPROFILE%\deckboard\extensions\
+   ```
+
 3. Deckboard Desktopを再起動
-4. ボード編集画面からCodex Monitorのカードを追加
 
-更新時も同じ場所へ`.asar`を上書きし、Deckboard Desktopを再起動
+更新時は同じ場所の`.asar`を置き換えてからDeckboard Desktopを再起動
 
-## データ取得
+## Deckboard設定
 
-OpenAIの公式情報では、利用上限の確認方法としてUsage DashboardとCodex CLIの`/status`が案内されています
+| 設定 | 初期値 | 用途 |
+|---|---|---|
+| Codex data directory | 空 | 通常は空欄。別の`CODEX_HOME`を利用する場合のみ絶対パスを指定 |
+| Polling interval (seconds) | `60`秒 | 自動更新間隔。15～3600秒 |
 
-本拡張機能では自動更新のため、`~/.codex/sessions`配下のローカルJSONLから利用上限、モデル、トークン数、タスク状態のみを読み取る方式。認証情報、プロンプト、回答本文を取得しない読み取り専用設計
+## モニターブロックの追加
 
-Codexの内部ログ形式への依存があるため、形式変更時は追従が必要
+Deckboardのボタン編集画面から**Codex Monitor**を選択し、次のブロックを追加
 
-## 開発
+| ブロック | 表示内容 |
+|---|---|
+| Limit Window 1 | 短期ウィンドウの残量、使用率、リセット時刻 |
+| Limit Window 2 | 長期ウィンドウの残量、使用率、リセット時刻 |
+| Context Remaining | コンテキスト残量、モデル、トークン数 |
+| Task Status | 実行状態、所要時間、モデル、プロジェクト名 |
+| Plan and Credits | 契約プラン、追加クレジット状態 |
 
-```powershell
-npm install
-npm run check
-npm run build
-```
+各ブロックはPC版とiOS版で共通の2行構成。ブロックの押下で即時更新
 
-- `npm run check`: JavaScript構文確認
-- `npm run build`: `dist/deckboard-codex-monitor.asar`の生成
-- `npm run install:deckboard`: Deckboard拡張フォルダーへの配置
+## データの取扱い
 
-## 対応環境
+`%USERPROFILE%\.codex\sessions`配下のローカルJSONLから、利用上限、モデル、トークン数、タスク状態のみを読取。認証情報、プロンプト、回答本文は取得対象外
 
-- Windows
-- Deckboard Desktop 3.x
-- Deckboard iOSアプリからのリモート表示
-- 開発時のみNode.js 12以上
+Codexの内部ログ形式に依存するため、Codexの更新で形式が変わった場合は本拡張機能の更新が必要になる可能性あり
+
+## トラブルシューティング
+
+### No SessionまたはUnavailableを表示
+
+- Codexへサインイン済みであることを確認
+- Codexで1回以上ローカルタスクを開始
+- `Codex data directory`を設定した場合、`.codex`相当ディレクトリへの絶対パスを確認
+- Deckboard Desktopを再起動し、1回以上のポーリング間隔待機
+
+### PC版とiOS版の表示が異なる
+
+- PC版とiOS版が同じDeckboard Desktopへ接続していることを確認
+- 拡張機能ファイルの置換後にDeckboard Desktopを再起動
+- 対象ブロックを押下して即時更新
+
+## ライセンス
+
+MIT
+
+本プロジェクトとOpenAI・Deckboard各メンテナーとの公式な提携・承認なし
