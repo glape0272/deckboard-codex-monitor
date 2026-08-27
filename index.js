@@ -286,6 +286,7 @@ class CodexMonitor extends Extension {
 		this.pollTimer = null;
 		this.pollInProgress = false;
 		this.lastLogState = '';
+		this.displaySignatures = {};
 
 		this.configs = {
 			codexHome: {
@@ -376,6 +377,39 @@ class CodexMonitor extends Extension {
 		return String(config.value);
 	}
 
+	/**
+	 * Refresh changed labels on Deckboard Desktop before publishing to all clients.
+	 *
+	 * Desktop 3.2 keeps the first title, description, and suffix for an existing
+	 * custom-value key, while mobile clients accept the newest object. Replacing
+	 * only keys whose label signature changed makes both renderers converge
+	 * without clearing graph history during value-only updates.
+	 */
+	publishValues(values) {
+		const resetValues = {};
+		let needsLabelReset = false;
+
+		Object.keys(values).forEach((key) => {
+			const item = values[key] || {};
+			const signature = JSON.stringify({
+				title: item.title || '',
+				description: item.description || '',
+				suffix: item.suffix || '',
+			});
+			if (
+				this.displaySignatures[key] &&
+				this.displaySignatures[key] !== signature
+			) {
+				resetValues[key] = '';
+				needsLabelReset = true;
+			}
+			this.displaySignatures[key] = signature;
+		});
+
+		if (needsLabelReset) this.setValue(resetValues);
+		this.setValue(values);
+	}
+
 	/** Restart monitoring with the latest extension settings. */
 	restartPolling() {
 		if (this.pollTimer) clearInterval(this.pollTimer);
@@ -408,7 +442,7 @@ class CodexMonitor extends Extension {
 					? 'LIMIT REACHED'
 					: '';
 
-			this.setValue({
+			this.publishValues({
 				'codex-primary-limit': createLimitValue(
 					windows[0],
 					'Limit Unavailable',
@@ -447,7 +481,7 @@ class CodexMonitor extends Extension {
 				description: 'Check Deckboard logs',
 				suffix: '',
 			});
-			this.setValue({
+			this.publishValues({
 				'codex-primary-limit': createUnavailable(),
 				'codex-secondary-limit': createUnavailable(),
 				'codex-context-remaining': createUnavailable(),
