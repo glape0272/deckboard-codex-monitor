@@ -1,0 +1,7 @@
+name: Codex Monitor
+package: deckboard-codex-monitor
+version: 0.1.0
+description: Display Codex usage limits and task status on Deckboard
+author: glape0272
+license: MIT
+repository: "https://github.com/glape0272/deckboard-codex-monitor"
